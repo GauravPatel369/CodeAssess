@@ -1,0 +1,37 @@
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- node ---
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# --- env & secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- runtime ---
+*.log
+/tmp/
+
+# --- editors / os ---
+.vscode/
+.idea/
+.DS_Store
+
+# --- interview prep, local only ---
+prep/
