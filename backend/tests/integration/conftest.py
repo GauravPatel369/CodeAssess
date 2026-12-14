@@ -34,7 +34,7 @@ async def require_database():
     asyncpg engine inside a loop that is then thrown away, and every later
     test would fail with "attached to a different loop".
     """
-    from crucible.db.session import get_async_engine
+    from codeassess.db.session import get_async_engine
 
     try:
         async with get_async_engine().connect() as conn:
@@ -48,7 +48,7 @@ async def require_database():
 
 @pytest.fixture
 async def client():
-    from crucible.main import create_app
+    from codeassess.main import create_app
 
     app = create_app()
     transport = ASGITransport(app=app)
@@ -59,7 +59,7 @@ async def client():
 @pytest.fixture
 async def registered_user(client):
     """A freshly registered account, unique per test."""
-    email = f"itest-{uuid.uuid4().hex[:12]}@crucible-itest.dev"
+    email = f"itest-{uuid.uuid4().hex[:12]}@codeassess-itest.dev"
     password = "integration-test-password-9"
     response = await client.post(
         "/api/v1/auth/signup",
@@ -88,8 +88,8 @@ async def registered_user(client):
 
     from sqlalchemy.exc import DBAPIError
 
-    from crucible.db.models import RefreshToken, User
-    from crucible.db.session import async_session_scope
+    from codeassess.db.models import RefreshToken, User
+    from codeassess.db.session import async_session_scope
 
     user_id = uuid.UUID(body["user"]["id"])
     for attempt in range(3):

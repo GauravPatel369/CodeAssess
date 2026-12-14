@@ -1,4 +1,4 @@
-# Running Crucible
+# Running CodeAssess
 
 ## What you need
 
@@ -27,7 +27,7 @@ group has not been applied to your session yet.
 ## First run
 
 ```bash
-git clone <your-repo-url> crucible && cd crucible
+git clone <your-repo-url> codeassess && cd codeassess
 cp .env.example .env
 
 # 1. datastores
@@ -40,11 +40,11 @@ pip install -e "backend[dev]"
 
 cd backend
 alembic upgrade head
-python -m crucible.scripts.seed
+python -m codeassess.scripts.seed
 
 # 3. run it (two terminals, or use the Makefile targets)
-uvicorn crucible.main:app --reload --port 8000
-python -m crucible.workers.runner        # run this N times for N workers
+uvicorn codeassess.main:app --reload --port 8000
+python -m codeassess.workers.runner        # run this N times for N workers
 ```
 
 Then:
@@ -56,9 +56,9 @@ Seeded accounts:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| admin | `admin@crucible.dev` | `admin-password-123` |
-| interviewer | `interviewer@crucible.dev` | `interviewer-pass-123` |
-| student | `student@crucible.dev` | `student-password-123` |
+| admin | `admin@codeassess.dev` | `admin-password-123` |
+| interviewer | `interviewer@codeassess.dev` | `interviewer-pass-123` |
+| student | `student@codeassess.dev` | `student-password-123` |
 
 ## Verify it actually works
 
@@ -88,7 +88,7 @@ inherit their groups from the shell that launched them.
 The platform runs, with one significant caveat.
 
 ```bash
-SANDBOX_BACKEND=subprocess uvicorn crucible.main:app --reload
+SANDBOX_BACKEND=subprocess uvicorn codeassess.main:app --reload
 ```
 
 The subprocess backend applies POSIX rlimits and a scratch directory, which
@@ -108,7 +108,7 @@ cd backend
 pytest tests/unit                 # no external dependencies, ~30s
 pytest -m integration             # needs Postgres
 pytest -m sandbox                 # needs Docker; runs real attack cases
-pytest --cov=crucible             # coverage
+pytest --cov=codeassess             # coverage
 ```
 
 `-m sandbox` is the suite that actually proves the security controls: fork
@@ -166,10 +166,10 @@ Group membership (see above). The API and worker inherit groups from their
 launching shell.
 
 **Alembic autogenerates an empty migration.**
-A new model was not imported in `crucible/db/models/__init__.py`. Autogenerate
+A new model was not imported in `codeassess/db/models/__init__.py`. Autogenerate
 walks `Base.metadata` and cannot see a model nothing imported.
 
 **Containers accumulate after a worker crash.**
-`docker ps -a --filter label=crucible.sandbox=1`. Clean shutdown destroys the
+`docker ps -a --filter label=codeassess.sandbox=1`. Clean shutdown destroys the
 pool; a SIGKILL cannot. `DockerSandbox.reap_orphans()` clears them and runs on
 worker start.

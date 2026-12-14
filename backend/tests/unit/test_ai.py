@@ -9,17 +9,17 @@ from __future__ import annotations
 
 import pytest
 
-from crucible.ai import AIRequest, AIUnavailableError, build_provider, prompt_fingerprint
-from crucible.ai.base import AIProvider
-from crucible.ai.fake import FakeProvider
-from crucible.ai.prompts import (
+from codeassess.ai import AIRequest, AIUnavailableError, build_provider, prompt_fingerprint
+from codeassess.ai.base import AIProvider
+from codeassess.ai.fake import FakeProvider
+from codeassess.ai.prompts import (
     CODE_REVIEW_SCHEMA,
     code_review_prompt,
     debrief_prompt,
     follow_up_prompt,
     hint_prompt,
 )
-from crucible.db.enums import AIPurpose
+from codeassess.db.enums import AIPurpose
 
 
 def review_request(**kw) -> AIRequest:
@@ -61,7 +61,7 @@ def test_unknown_provider_is_rejected() -> None:
 
 def test_gemini_without_a_key_explains_the_alternatives() -> None:
     """The error has to tell you what to do, not just that it failed."""
-    from crucible.core.config import settings
+    from codeassess.core.config import settings
 
     if settings.gemini_api_key.get_secret_value():
         pytest.skip("a real key is configured")
@@ -172,8 +172,8 @@ def test_debrief_prompt_lists_every_topic() -> None:
 
 
 def test_every_provider_implements_the_interface() -> None:
-    from crucible.ai.gemini import GeminiProvider
-    from crucible.ai.ollama import OllamaProvider
+    from codeassess.ai.gemini import GeminiProvider
+    from codeassess.ai.ollama import OllamaProvider
 
     for cls in (FakeProvider, OllamaProvider, GeminiProvider):
         assert issubclass(cls, AIProvider)

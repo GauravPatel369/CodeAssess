@@ -11,12 +11,12 @@ import uuid
 import pytest
 from sqlalchemy import delete, select
 
-from crucible.ai import AIBudgetExceededError, AIRequest, complete, complete_or_none
-from crucible.ai.fake import FakeProvider
-from crucible.ai.prompts import CODE_REVIEW_SCHEMA
-from crucible.db.enums import AIPurpose
-from crucible.db.models import AIInteraction
-from crucible.db.session import get_sync_session_factory
+from codeassess.ai import AIBudgetExceededError, AIRequest, complete, complete_or_none
+from codeassess.ai.fake import FakeProvider
+from codeassess.ai.prompts import CODE_REVIEW_SCHEMA
+from codeassess.db.enums import AIPurpose
+from codeassess.db.models import AIInteraction
+from codeassess.db.session import get_sync_session_factory
 
 pytestmark = [pytest.mark.integration]
 
@@ -37,11 +37,11 @@ def ai_user(sync_db):
     exactly the constraint that stops the ledger accumulating orphaned usage
     nobody can attribute.
     """
-    from crucible.core.security import hash_password
-    from crucible.db.models import User
+    from codeassess.core.security import hash_password
+    from codeassess.db.models import User
 
     user = User(
-        email=f"ai-{uuid.uuid4().hex[:12]}@crucible-itest.dev",
+        email=f"ai-{uuid.uuid4().hex[:12]}@codeassess-itest.dev",
         display_name="AI Test",
         password_hash=hash_password("integration-test-password-9"),
     )
@@ -115,7 +115,7 @@ def test_a_different_prompt_is_not_served_from_cache(sync_db, ai_user) -> None:
 
 
 def test_the_daily_budget_is_enforced(sync_db, ai_user, monkeypatch) -> None:
-    from crucible.core import config
+    from codeassess.core import config
 
     monkeypatch.setattr(config.settings, "ai_daily_budget_per_user", 2)
     provider = FakeProvider()
@@ -130,7 +130,7 @@ def test_the_daily_budget_is_enforced(sync_db, ai_user, monkeypatch) -> None:
 
 def test_cached_calls_do_not_count_against_the_budget(sync_db, ai_user, monkeypatch) -> None:
     """A cache hit costs nothing, so charging for it would be wrong."""
-    from crucible.core import config
+    from codeassess.core import config
 
     monkeypatch.setattr(config.settings, "ai_daily_budget_per_user", 2)
     provider = FakeProvider()
@@ -144,7 +144,7 @@ def test_cached_calls_do_not_count_against_the_budget(sync_db, ai_user, monkeypa
 
 
 def test_a_failed_call_is_logged_and_does_not_count(sync_db, ai_user) -> None:
-    from crucible.ai import AIError
+    from codeassess.ai import AIError
 
     with pytest.raises(AIError):
         complete(sync_db, request_for(ai_user), provider=FakeProvider(fail=True))
@@ -171,7 +171,7 @@ def test_complete_or_none_degrades_instead_of_raising(sync_db, ai_user) -> None:
 
 
 def test_ai_disabled_short_circuits(sync_db, ai_user, monkeypatch) -> None:
-    from crucible.core import config
+    from codeassess.core import config
 
     monkeypatch.setattr(config.settings, "ai_enabled", False)
     assert complete_or_none(sync_db, request_for(ai_user), provider=FakeProvider()) is None

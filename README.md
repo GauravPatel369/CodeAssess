@@ -108,11 +108,11 @@ pip install -e "backend[dev]"
 
 cd backend
 alembic upgrade head
-python -m crucible.scripts.seed
+python -m codeassess.scripts.seed
 
 # 3. run it, one terminal each
-uvicorn crucible.main:app --reload --port 8000
-python -m crucible.workers.runner        # run N times for N workers
+uvicorn codeassess.main:app --reload --port 8000
+python -m codeassess.workers.runner        # run N times for N workers
 
 # 4. frontend
 cd frontend && npm install && npm run dev
@@ -126,9 +126,9 @@ Seeded accounts:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| admin | `admin@crucible.dev` | `admin-password-123` |
-| interviewer | `interviewer@crucible.dev` | `interviewer-pass-123` |
-| student | `student@crucible.dev` | `student-password-123` |
+| admin | `admin@codeassess.dev` | `admin-password-123` |
+| interviewer | `interviewer@codeassess.dev` | `interviewer-pass-123` |
+| student | `student@codeassess.dev` | `student-password-123` |
 
 `/health/ready` is the quickest way to confirm the setup. If it reports
 `"backend": "subprocess"` with `production_safe: false`, the process could not
@@ -157,7 +157,7 @@ Setup, configuration and troubleshooting in full:
 ### Running without Docker
 
 ```bash
-SANDBOX_BACKEND=subprocess uvicorn crucible.main:app --reload
+SANDBOX_BACKEND=subprocess uvicorn codeassess.main:app --reload
 ```
 
 The subprocess backend applies POSIX rlimits and a scratch directory, which
@@ -253,7 +253,7 @@ cd backend
 pytest tests/unit         # no external dependencies
 pytest -m integration     # needs Postgres
 pytest -m sandbox         # needs Docker, runs real attack cases
-pytest --cov=crucible     # coverage
+pytest --cov=codeassess     # coverage
 ```
 
 161 tests: 102 unit and 59 integration. The `sandbox` suite is the one that
@@ -269,7 +269,7 @@ More: [12-testing](docs/12-testing.md).
 
 ```
 backend/
-  crucible/
+  codeassess/
     api/            routers, error handlers, middleware, WebSocket entrypoint
     core/           config, logging, security primitives
     db/             models, enums, session factories

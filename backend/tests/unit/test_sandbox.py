@@ -14,8 +14,8 @@ import uuid
 
 import pytest
 
-from crucible.evaluation.sandbox import ExecOutcome, ExecutionRequest
-from crucible.evaluation.sandbox.base import truncate_output
+from codeassess.evaluation.sandbox import ExecOutcome, ExecutionRequest
+from codeassess.evaluation.sandbox.base import truncate_output
 
 
 def run(sandbox, source: str, stdin: str = "", timeout: int = 3, language: str = "python"):
@@ -93,7 +93,7 @@ def test_output_flood_is_bounded_and_does_not_grow_the_worker(sandbox) -> None:
     Without a bounded reader, communicate() buffers the whole stream in the
     worker process and one submission can OOM the worker itself.
     """
-    from crucible.core.config import settings
+    from codeassess.core.config import settings
 
     result = run(sandbox, "for _ in range(10**8):\n    print('A' * 100)", timeout=2)
     assert result.outcome in (ExecOutcome.TIMEOUT, ExecOutcome.OUTPUT_TRUNCATED)
@@ -102,7 +102,7 @@ def test_output_flood_is_bounded_and_does_not_grow_the_worker(sandbox) -> None:
 
 
 def test_stderr_flood_is_bounded_too(sandbox) -> None:
-    from crucible.core.config import settings
+    from codeassess.core.config import settings
 
     source = "import sys\nwhile True:\n    sys.stderr.write('E' * 1000)"
     result = run(sandbox, source, timeout=2)

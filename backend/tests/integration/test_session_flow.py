@@ -158,7 +158,7 @@ async def test_another_users_session_is_not_found(client, registered_user):
     other = await client.post(
         f"{API}/auth/signup",
         json={
-            "email": f"other-{session['id'][:8]}@crucible-itest.dev",
+            "email": f"other-{session['id'][:8]}@codeassess-itest.dev",
             "display_name": "Other",
             "password": "another-test-password-1",
         },

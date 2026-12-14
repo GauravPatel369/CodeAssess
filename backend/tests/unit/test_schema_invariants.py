@@ -14,7 +14,7 @@ from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateIndex, CreateTable
 
-from crucible.db.models import Base
+from codeassess.db.models import Base
 
 DIALECT = postgresql.dialect()
 TABLES = list(Base.metadata.sorted_tables)
@@ -95,7 +95,7 @@ def test_every_foreign_key_declares_ondelete() -> None:
 
 def test_models_package_exports_every_mapped_table() -> None:
     """Alembic autogenerate only sees models that were imported."""
-    import crucible.db.models as models
+    import codeassess.db.models as models
 
     exported = {
         getattr(models, name).__tablename__

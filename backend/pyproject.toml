@@ -1,5 +1,5 @@
 [project]
-name = "crucible"
+name = "codeassess"
 version = "0.1.0"
 description = "AI-powered technical interview preparation platform"
 requires-python = ">=3.12"
@@ -46,7 +46,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["crucible*"]
+include = ["codeassess*"]
 
 [tool.ruff]
 line-length = 100
@@ -61,7 +61,7 @@ ignore = ["S101", "B008"]
 "alembic/*" = ["ALL"]
 # Seed content: the long lines are starter-code and reference-solution
 # strings. Wrapping them would change the code candidates actually see.
-"crucible/scripts/seed_data.py" = ["E501"]
+"codeassess/scripts/seed_data.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -89,5 +89,5 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["crucible"]
+source = ["codeassess"]
 omit = ["*/alembic/*", "*/tests/*"]

@@ -33,7 +33,7 @@ has to know which to use where.
 
 ## Decision
 
-**Option C.** `crucible/db/session.py` exposes both.
+**Option C.** `codeassess/db/session.py` exposes both.
 
 - `get_async_engine()` / `get_db()`. FastAPI request path, asyncpg.
 - `get_sync_engine()` / `sync_session_scope()`, queue worker and Alembic, psycopg.

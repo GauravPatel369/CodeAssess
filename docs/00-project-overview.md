@@ -1,6 +1,6 @@
 # Project overview
 
-Crucible is a technical interview preparation platform. Candidates practise
+CodeAssess is a technical interview preparation platform. Candidates practise
 against timed, proctored question sets. Their code runs in a hardened sandbox
 against hidden test cases, and an LLM reviews the solution and asks the
 follow-up an interviewer would. A live room lets an interviewer and a candidate

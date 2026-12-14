@@ -32,10 +32,10 @@ async def test_signin_is_generic_for_wrong_password_and_unknown_account(client) 
     """Different messages would turn the login form into an enumeration oracle."""
     unknown = await client.post(
         f"{AUTH}/signin",
-        json={"email": "nobody-does-not-exist@crucible-itest.dev", "password": "whatever-123"},
+        json={"email": "nobody-does-not-exist@codeassess-itest.dev", "password": "whatever-123"},
     )
     wrong = await client.post(
-        f"{AUTH}/signin", json={"email": "student@crucible.dev", "password": "definitely-wrong"}
+        f"{AUTH}/signin", json={"email": "student@codeassess.dev", "password": "definitely-wrong"}
     )
     assert unknown.status_code == wrong.status_code == 401
     assert unknown.json()["error"]["message"] == wrong.json()["error"]["message"]

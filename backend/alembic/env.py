@@ -11,12 +11,12 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import pool
 
-from crucible.core.config import settings
+from codeassess.core.config import settings
 
 # Importing the models package is what populates Base.metadata. A model that is
 # never imported is invisible to autogenerate, which silently produces an empty
 # migration rather than an error.
-from crucible.db.models import Base
+from codeassess.db.models import Base
 
 config = context.config
 if config.config_file_name is not None:

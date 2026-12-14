@@ -14,10 +14,10 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import delete, select
 
-from crucible.db.enums import QuestionType, SubmissionStatus
-from crucible.db.models import Question, Submission, SubmissionResult, User
-from crucible.db.session import sync_session_scope
-from crucible.workers.queue import (
+from codeassess.db.enums import QuestionType, SubmissionStatus
+from codeassess.db.models import Question, Submission, SubmissionResult, User
+from codeassess.db.session import sync_session_scope
+from codeassess.workers.queue import (
     claim_next_submission,
     queue_depth,
     release_sweep_lock,
@@ -36,7 +36,7 @@ def _seed(db, *, count: int) -> tuple[uuid.UUID, list[uuid.UUID]]:
         pytest.skip("question bank is empty -- run: make seed")
 
     user = User(
-        email=f"queue-itest-{uuid.uuid4().hex[:12]}@crucible-itest.dev",
+        email=f"queue-itest-{uuid.uuid4().hex[:12]}@codeassess-itest.dev",
         display_name="Queue Test",
         password_hash="x",
     )
@@ -123,7 +123,7 @@ def test_a_locked_row_does_not_block_another_worker():
     import threading
     import time
 
-    from crucible.db.session import get_sync_session_factory
+    from codeassess.db.session import get_sync_session_factory
 
     hold_seconds = 4.0
 

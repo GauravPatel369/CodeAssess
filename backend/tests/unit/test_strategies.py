@@ -6,9 +6,9 @@ import uuid
 
 import pytest
 
-from crucible.db.enums import TestCaseOutcome
-from crucible.evaluation.strategies import UnsupportedQuestionTypeError, build_strategy
-from crucible.evaluation.strategies.base import EvaluationContext, EvaluationStrategy, TestCaseSpec
+from codeassess.db.enums import TestCaseOutcome
+from codeassess.evaluation.strategies import UnsupportedQuestionTypeError, build_strategy
+from codeassess.evaluation.strategies.base import EvaluationContext, EvaluationStrategy, TestCaseSpec
 
 
 def ctx(**kw) -> EvaluationContext:

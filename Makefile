@@ -1,4 +1,4 @@
-# Crucible — common tasks.
+# CodeAssess — common tasks.
 #   make help    lists everything
 
 COMPOSE := docker compose -f infra/docker-compose.yml
@@ -30,7 +30,7 @@ restart: down up  ## Restart the datastores
 ps:  ## What is running
 	@$(COMPOSE) ps --format 'table {{.Name}}\t{{.Status}}'
 	@echo "--- sandbox containers ---"
-	@docker ps --filter label=crucible.sandbox=1 --format 'table {{.Names}}\t{{.Status}}' | tail -n +1
+	@docker ps --filter label=codeassess.sandbox=1 --format 'table {{.Names}}\t{{.Status}}' | tail -n +1
 
 logs:  ## Tail datastore logs
 	$(COMPOSE) logs -f --tail=50
@@ -38,10 +38,10 @@ logs:  ## Tail datastore logs
 # ------------------------------------------------------------------ services --
 
 api:  ## Run the API (reloads on change)
-	cd backend && PYTHONPATH=. ../$(VENV)/uvicorn crucible.main:app --reload --port 8000
+	cd backend && PYTHONPATH=. ../$(VENV)/uvicorn codeassess.main:app --reload --port 8000
 
 worker:  ## Run a queue worker (run it more than once for more capacity)
-	cd backend && PYTHONPATH=. ../$(VENV)/python -m crucible.workers.runner
+	cd backend && PYTHONPATH=. ../$(VENV)/python -m codeassess.workers.runner
 
 # ------------------------------------------------------------------ database --
 
@@ -52,10 +52,10 @@ revision:  ## Generate a migration: make revision m="add x"
 	cd backend && PYTHONPATH=. ../$(VENV)/alembic revision --autogenerate -m "$(m)"
 
 seed:  ## Load demo users and the question bank
-	cd backend && PYTHONPATH=. ../$(PY) -m crucible.scripts.seed
+	cd backend && PYTHONPATH=. ../$(PY) -m codeassess.scripts.seed
 
 reseed:  ## Wipe and reload all data
-	cd backend && PYTHONPATH=. ../$(PY) -m crucible.scripts.seed --reset
+	cd backend && PYTHONPATH=. ../$(PY) -m codeassess.scripts.seed --reset
 
 # --------------------------------------------------------------------- tests --
 
@@ -71,17 +71,17 @@ test-sandbox:  ## Real attack cases against real containers (needs Docker)
 	cd backend && PYTHONPATH=. ../$(VENV)/pytest -m sandbox -q
 
 cov:  ## Coverage report
-	cd backend && PYTHONPATH=. ../$(VENV)/pytest tests/unit --cov=crucible --cov-report=term-missing
+	cd backend && PYTHONPATH=. ../$(VENV)/pytest tests/unit --cov=codeassess --cov-report=term-missing
 
 # ---------------------------------------------------------------- code style --
 
 lint:  ## Check formatting and lint
-	cd backend && ../$(VENV)/ruff check crucible tests
-	cd backend && ../$(VENV)/ruff format --check crucible tests
+	cd backend && ../$(VENV)/ruff check codeassess tests
+	cd backend && ../$(VENV)/ruff format --check codeassess tests
 
 fmt:  ## Auto-fix formatting and lint
-	cd backend && ../$(VENV)/ruff check --fix crucible tests
-	cd backend && ../$(VENV)/ruff format crucible tests
+	cd backend && ../$(VENV)/ruff check --fix codeassess tests
+	cd backend && ../$(VENV)/ruff format codeassess tests
 
 check: lint test-unit  ## What CI runs
 
@@ -94,7 +94,7 @@ images:  ## Pre-pull the language images (do this once)
 	@echo "pulled. gcc is ~2GB; skip it with SANDBOX_ENABLED_LANGUAGES=python,javascript"
 
 reap:  ## Destroy orphaned sandbox containers left by a crashed worker
-	@docker ps -aq --filter label=crucible.sandbox=1 | xargs -r docker rm -f
+	@docker ps -aq --filter label=codeassess.sandbox=1 | xargs -r docker rm -f
 	@echo "orphaned sandbox containers removed"
 
 doctor:  ## Diagnose a broken local setup
@@ -102,8 +102,8 @@ doctor:  ## Diagnose a broken local setup
 	@echo "docker daemon  : $$(docker info >/dev/null 2>&1 && echo reachable || echo UNREACHABLE)"
 	@echo "datastores     : $$($(COMPOSE) ps --format '{{.Name}}={{.Health}}' | tr '\n' ' ')"
 	@echo "api            : $$(curl -s --max-time 2 localhost:8000/health/live >/dev/null && echo up || echo down)"
-	@echo "queue depth    : $$(docker exec crucible-postgres psql -U crucible -d crucible -tAc "select count(*) from submissions where status='queued'" 2>/dev/null || echo n/a)"
-	@echo "orphan sandbox : $$(docker ps -q --filter label=crucible.sandbox=1 | wc -l)"
+	@echo "queue depth    : $$(docker exec codeassess-postgres psql -U codeassess -d codeassess -tAc "select count(*) from submissions where status='queued'" 2>/dev/null || echo n/a)"
+	@echo "orphan sandbox : $$(docker ps -q --filter label=codeassess.sandbox=1 | wc -l)"
 
 # ------------------------------------------------------------------- cleanup --
 
@@ -113,5 +113,5 @@ clean:  ## Remove caches and build artefacts
 
 nuke:  ## Delete containers AND data volumes. Destructive.
 	$(COMPOSE) down -v
-	@docker ps -aq --filter label=crucible.sandbox=1 | xargs -r docker rm -f
+	@docker ps -aq --filter label=codeassess.sandbox=1 | xargs -r docker rm -f
 	@echo "all containers and volumes removed. Run: make up migrate seed"

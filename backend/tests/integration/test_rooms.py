@@ -18,7 +18,7 @@ API = "/api/v1"
 
 @pytest.fixture
 async def app_instance():
-    from crucible.main import create_app
+    from codeassess.main import create_app
 
     return create_app()
 
@@ -27,7 +27,7 @@ async def app_instance():
 async def interviewer(client):
     import uuid
 
-    email = f"host-{uuid.uuid4().hex[:10]}@crucible-itest.dev"
+    email = f"host-{uuid.uuid4().hex[:10]}@codeassess-itest.dev"
     response = await client.post(
         f"{API}/auth/signup",
         json={"email": email, "display_name": "Host", "password": "room-test-password-1"},
@@ -37,8 +37,8 @@ async def interviewer(client):
 
     from sqlalchemy import delete
 
-    from crucible.db.models import RefreshToken, User
-    from crucible.db.session import async_session_scope
+    from codeassess.db.models import RefreshToken, User
+    from codeassess.db.session import async_session_scope
 
     async with async_session_scope() as db:
         uid = uuid.UUID(body["user"]["id"])
@@ -50,7 +50,7 @@ async def interviewer(client):
 async def candidate(client):
     import uuid
 
-    email = f"cand-{uuid.uuid4().hex[:10]}@crucible-itest.dev"
+    email = f"cand-{uuid.uuid4().hex[:10]}@codeassess-itest.dev"
     response = await client.post(
         f"{API}/auth/signup",
         json={"email": email, "display_name": "Candidate", "password": "room-test-password-2"},
@@ -60,8 +60,8 @@ async def candidate(client):
 
     from sqlalchemy import delete
 
-    from crucible.db.models import RefreshToken, User
-    from crucible.db.session import async_session_scope
+    from codeassess.db.models import RefreshToken, User
+    from codeassess.db.session import async_session_scope
 
     async with async_session_scope() as db:
         uid = uuid.UUID(body["user"]["id"])

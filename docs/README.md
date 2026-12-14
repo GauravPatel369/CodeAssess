@@ -1,4 +1,4 @@
-# Crucible engineering documentation
+# CodeAssess engineering documentation
 
 These documents explain not just what was built, but why, what was rejected,
 and what each trade-off cost. Nothing here assumes you already know the

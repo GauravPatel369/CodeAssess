@@ -1,7 +1,7 @@
 import type { ApiError, AuthResponse, TokenPair } from "./types";
 
-const ACCESS_KEY = "crucible.access";
-const REFRESH_KEY = "crucible.refresh";
+const ACCESS_KEY = "codeassess.access";
+const REFRESH_KEY = "codeassess.refresh";
 
 export class RequestError extends Error {
   constructor(

@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import pytest
 
-from crucible.evaluation.sandbox import ExecOutcome, ExecutionRequest
+from codeassess.evaluation.sandbox import ExecOutcome, ExecutionRequest
 
 pytestmark = [pytest.mark.integration, pytest.mark.sandbox]
 
 
 @pytest.fixture(scope="module")
 def docker_sandbox():
-    from crucible.evaluation.sandbox.docker_backend import DockerSandbox, DockerUnavailableError
+    from codeassess.evaluation.sandbox.docker_backend import DockerSandbox, DockerUnavailableError
 
     try:
         sandbox = DockerSandbox()
@@ -142,7 +142,7 @@ def test_infinite_loop_hits_the_timeout(docker_sandbox) -> None:
 
 
 def test_output_flood_is_bounded(docker_sandbox) -> None:
-    from crucible.core.config import settings
+    from codeassess.core.config import settings
 
     result = run(docker_sandbox, "for _ in range(10**8):\n    print('A'*100)", timeout=3)
     assert len(result.stdout) < settings.sandbox_max_output_bytes + 200

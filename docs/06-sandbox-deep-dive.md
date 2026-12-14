@@ -116,7 +116,7 @@ layer them so that no single failure is a breach.
 
 ## 5. Every control, and the attack it blocks
 
-From `crucible/evaluation/sandbox/docker_backend.py`:
+From `codeassess/evaluation/sandbox/docker_backend.py`:
 
 ### `network_disabled=True`
 **Blocks:** exfiltration (#3), reverse shells (#4), mining (#13), and using our

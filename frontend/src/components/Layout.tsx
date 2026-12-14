@@ -9,7 +9,7 @@ export function Layout() {
     <div className="shell">
       <header className="topbar">
         <NavLink to="/" className="brand">
-          Crucible
+          CodeAssess
         </NavLink>
         <nav className="nav">
           <NavLink to="/questions">Practice</NavLink>

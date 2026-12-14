@@ -60,7 +60,7 @@ We choose **after commit**, because the two failures are not equally bad:
 Always fail in the direction you can recover from.
 
 ```python
-# crucible/services/submissions.py -- the whole enqueue, now
+# codeassess/services/submissions.py -- the whole enqueue, now
 db.add(submission)          # status=QUEUED
 # ...and that is it. Commit publishes it; there is no second system to tell.
 ```

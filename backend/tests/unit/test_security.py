@@ -12,8 +12,8 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 
-from crucible.core import security
-from crucible.core.config import Settings, settings
+from codeassess.core import security
+from codeassess.core.config import Settings, settings
 
 # ------------------------------------------------------------- passwords ---
 

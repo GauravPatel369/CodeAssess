@@ -6,7 +6,7 @@ export function SignInPage() {
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "up">("in");
-  const [email, setEmail] = useState("student@crucible.dev");
+  const [email, setEmail] = useState("student@codeassess.dev");
   const [password, setPassword] = useState("student-password-123");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function SignInPage() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
-        <h1>Crucible</h1>
+        <h1>CodeAssess</h1>
         <p className="auth-sub">
           {mode === "in" ? "Sign in to practise." : "Create an account."}
         </p>
