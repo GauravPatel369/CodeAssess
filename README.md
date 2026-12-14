@@ -1,4 +1,4 @@
-# Crucible
+# CodeAssess
 
 A technical interview preparation platform. Candidates practise against timed,
 proctored question sets. Their code runs in a hardened container against hidden
