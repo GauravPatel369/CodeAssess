@@ -1,5 +1,7 @@
 # Data model
 
+> **Pre-split document.** This describes the single shared database of the monolith; each service now owns a subset of these tables, and cross-service foreign keys became plain ids. See [16-microservices](16-microservices.md) for the current system.
+
 14 tables, 43 indexes, 11 native enum types. The design rule throughout: **make
 bad states unrepresentable in the database**, not merely unlikely in the
 application.

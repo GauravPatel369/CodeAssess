@@ -1,0 +1,26 @@
+[project]
+name = "codeassess-auth-service"
+version = "0.2.0"
+description = "Accounts, sign-in and token issuing"
+requires-python = ">=3.11"
+dependencies = [
+    "codeassess-common",
+    "argon2-cffi>=23.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["auth_service*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Runnable without installing anything: the service and the shared library.
+pythonpath = [".", "../../libs/common"]
+addopts = "-q --strict-markers"
+python_classes = []

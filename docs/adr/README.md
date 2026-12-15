@@ -19,7 +19,8 @@ than a tidy snapshot of its conclusions.
 | [0008](0008-provider-agnostic-ai.md) | Abstract the LLM provider rather than calling one SDK directly | Accepted |
 | [0009](0009-operation-log-for-rooms.md) | Versioned operation log for collaborative editing, not a CRDT | Accepted |
 | [0010](0010-elo-for-adaptive-difficulty.md) | Elo rating for adaptive question selection, not full IRT | Accepted |
-| [0011](0011-postgres-queue-over-celery.md) | A Postgres-backed queue instead of Celery and Redis | Accepted |
+| [0011](0011-postgres-queue-over-celery.md) | A Postgres-backed queue instead of Celery and Redis | Accepted (queue now lives in the submission service) |
+| [0012](0012-split-into-microservices.md) | Split the modular monolith into microservices | Accepted |
 
 ## Template
 

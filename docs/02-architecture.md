@@ -1,5 +1,7 @@
 # Architecture
 
+> **Pre-split document.** This describes the modular monolith. See [16-microservices](16-microservices.md) for the current system.
+
 ## The shape
 
 ```

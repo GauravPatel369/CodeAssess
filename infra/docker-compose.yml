@@ -1,36 +1,271 @@
-# Local development stack.
+# CodeAssess, the whole system: 8 services, their workers, and infrastructure.
 #
-#   docker compose -f infra/docker-compose.yml up -d
+#   python scripts/generate_keys.py          # once: the JWT key pair
+#   docker compose -f infra/docker-compose.yml up -d --build
+#   make seed                                # demo accounts + question bank
 #
-# Only Postgres runs here by default. The API and worker run on the
-# host so that a code change is a reload, not a rebuild -- and so the worker
-# can reach the host Docker socket to create sandbox containers.
+# Then open the frontend (npm run dev, :5173), which talks only to the gateway
+# on :8080. Each service's own docs are on its port, e.g. localhost:8001/docs.
+#
+# Every API container runs its own migrations on start (`alembic upgrade
+# head` against its own database) before serving. With replicas, run them as a
+# one-off job instead; two replicas migrating at once would race.
 
 name: codeassess
 
+# --------------------------------------------------------------- shared bits ---
+# API and worker containers of one service share an image (same build args, so
+# the second build is fully cached); only the command differs.
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-env: &env
+  ENVIRONMENT: local
+  LOG_JSON: "true"
+  LOG_LEVEL: INFO
+  POSTGRES_HOST: postgres
+  RABBITMQ_URL: amqp://codeassess:codeassess@rabbitmq:5672/%2F
+  JWT_PUBLIC_KEY_PATH: /run/keys/jwt_public.pem
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-only-internal-token-do-not-ship-0123456789}
+  AUTH_URL: http://auth:8001
+  QUESTION_URL: http://question:8002
+  SUBMISSION_URL: http://submission:8003
+  EXECUTION_URL: http://execution:8004
+  ASSESSMENT_URL: http://assessment:8005
+  RATING_URL: http://rating:8006
+  AI_URL: http://ai:8007
+  ROOM_URL: http://room:8008
+
+# Every service gets the PUBLIC key only. The private key is mounted into the
+# auth service alone (below), so no other container could mint a token.
+x-public-key: &public-key ../infra/keys/jwt_public.pem:/run/keys/jwt_public.pem:ro
+
 services:
+  # =========================================================== infrastructure ==
   postgres:
     image: postgres:16-alpine
     container_name: codeassess-postgres
     environment:
       POSTGRES_USER: codeassess
       POSTGRES_PASSWORD: codeassess
-      POSTGRES_DB: codeassess
-      # Faster startup; we are not testing locale collation here.
+      POSTGRES_DB: postgres
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
-    ports:
-      - "5432:5432"
+    ports: ["5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Creates one database + one login per service on first boot.
+      - ./postgres/01-service-databases.sh:/docker-entrypoint-initdb.d/01-service-databases.sh:ro
     healthcheck:
-      # `pg_isready` returns success before the DB accepts writes on first
-      # boot, so we check an actual query instead.
-      test: ["CMD-SHELL", "psql -U codeassess -d codeassess -c 'SELECT 1' || exit 1"]
+      # codeassess_room is the last database the init script creates.
+      # Over TCP: during first-boot init Postgres listens on its socket only,
+      # so this cannot pass until initialisation has finished.
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U codeassess -d codeassess_room -c 'SELECT 1' || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
       start_period: 10s
     restart: unless-stopped
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: codeassess-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # management UI (codeassess / codeassess)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-codeassess.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: codeassess-gateway
+    ports: ["8080:8080"]
+    volumes:
+      - ../gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [auth, question, submission, assessment, rating, ai, room]
+    restart: unless-stopped
+
+  # ================================================================== auth ==
+  auth:
+    <<: *service
+    build: &build-auth { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: auth } }
+    image: codeassess/auth
+    command: sh -c "alembic upgrade head && uvicorn auth_service.main:app --host 0.0.0.0 --port 8001"
+    environment:
+      <<: *env
+      JWT_PRIVATE_KEY_PATH: /run/keys/jwt_private.pem
+    volumes:
+      - *public-key
+      - ../infra/keys/jwt_private.pem:/run/keys/jwt_private.pem:ro
+    ports: ["8001:8001"]
+
+  auth-worker:
+    <<: *service
+    build: *build-auth
+    image: codeassess/auth
+    command: python -m auth_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [auth]
+
+  # ============================================================== question ==
+  question:
+    <<: *service
+    build: &build-question { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: question } }
+    image: codeassess/question
+    command: sh -c "alembic upgrade head && uvicorn question_service.main:app --host 0.0.0.0 --port 8002"
+    environment: *env
+    volumes: [*public-key]
+    ports: ["8002:8002"]
+
+  question-worker:
+    <<: *service
+    build: *build-question
+    image: codeassess/question
+    command: python -m question_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [question]
+
+  # ============================================================ submission ==
+  submission:
+    <<: *service
+    build: &build-submission { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: submission } }
+    image: codeassess/submission
+    command: sh -c "alembic upgrade head && uvicorn submission_service.main:app --host 0.0.0.0 --port 8003"
+    environment: *env
+    volumes: [*public-key]
+    ports: ["8003:8003"]
+
+  # Claims queued submissions (SKIP LOCKED) and grades them via the execution
+  # service. Scale this for grading throughput: --scale submission-grader=4
+  submission-grader:
+    <<: *service
+    build: *build-submission
+    image: codeassess/submission
+    command: python -m submission_service.grader
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [submission, execution]
+
+  # Relays the outbox to RabbitMQ, stores AI reviews, reaps stuck jobs.
+  submission-worker:
+    <<: *service
+    build: *build-submission
+    image: codeassess/submission
+    command: python -m submission_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [submission]
+
+  # ============================================================= execution ==
+  # Stateless: no database, no broker. It is the ONLY container with the
+  # Docker socket. Access to that socket is root-equivalent on the host, which
+  # is exactly why it is isolated in one small service with one job, reachable
+  # only on the internal network, instead of living in every worker.
+  execution:
+    build: &build-execution { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: execution } }
+    image: codeassess/execution
+    command: uvicorn execution_service.main:app --host 0.0.0.0 --port 8004
+    user: root   # needs the Docker socket; see above
+    environment:
+      <<: *env
+      SANDBOX_BACKEND: docker
+    volumes:
+      - *public-key
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports: ["8004:8004"]
+    restart: unless-stopped
+
+  # ============================================================ assessment ==
+  assessment:
+    <<: *service
+    build: &build-assessment { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: assessment } }
+    image: codeassess/assessment
+    command: sh -c "alembic upgrade head && uvicorn assessment_service.main:app --host 0.0.0.0 --port 8005"
+    environment: *env
+    volumes: [*public-key]
+    ports: ["8005:8005"]
+
+  assessment-worker:
+    <<: *service
+    build: *build-assessment
+    image: codeassess/assessment
+    command: python -m assessment_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [assessment]
+
+  # ================================================================ rating ==
+  rating:
+    <<: *service
+    build: &build-rating { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: rating } }
+    image: codeassess/rating
+    command: sh -c "alembic upgrade head && uvicorn rating_service.main:app --host 0.0.0.0 --port 8006"
+    environment: *env
+    volumes: [*public-key]
+    ports: ["8006:8006"]
+
+  rating-worker:
+    <<: *service
+    build: *build-rating
+    image: codeassess/rating
+    command: python -m rating_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [rating]
+
+  # ==================================================================== ai ==
+  ai:
+    <<: *service
+    build: &build-ai { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: ai } }
+    image: codeassess/ai
+    command: sh -c "alembic upgrade head && uvicorn ai_service.main:app --host 0.0.0.0 --port 8007"
+    environment: &ai-env
+      <<: *env
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes: [*public-key]
+    ports: ["8007:8007"]
+
+  ai-worker:
+    <<: *service
+    build: *build-ai
+    image: codeassess/ai
+    command: python -m ai_service.worker
+    environment: *ai-env
+    volumes: [*public-key]
+    depends_on: [ai]
+
+  # ================================================================== room ==
+  room:
+    <<: *service
+    build: &build-room { context: .., dockerfile: infra/service.Dockerfile, args: { SERVICE: room } }
+    image: codeassess/room
+    command: sh -c "alembic upgrade head && uvicorn room_service.main:app --host 0.0.0.0 --port 8008"
+    environment: *env
+    volumes: [*public-key]
+    ports: ["8008:8008"]
+
+  room-worker:
+    <<: *service
+    build: *build-room
+    image: codeassess/room
+    command: python -m room_service.worker
+    environment: *env
+    volumes: [*public-key]
+    depends_on: [room]
+
 volumes:
   postgres_data:
+  rabbitmq_data:

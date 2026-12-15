@@ -1,0 +1,44 @@
+[project]
+name = "codeassess-common"
+version = "0.2.0"
+description = "Shared building blocks for CodeAssess microservices"
+requires-python = ">=3.11"
+dependencies = [
+    # --- web ---
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic[email]>=2.9",
+    "pydantic-settings>=2.6",
+
+    # --- persistence (each service owns its own database) ---
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+
+    # --- security: services only VERIFY tokens, with the auth service's public key ---
+    "pyjwt[crypto]>=2.10",
+
+    # --- service-to-service ---
+    "httpx>=0.27",
+    "pika>=1.3",
+
+    # --- observability ---
+    "structlog>=24.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["codeassess_common*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+python_classes = []

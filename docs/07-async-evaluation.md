@@ -1,5 +1,7 @@
 # Asynchronous evaluation
 
+> **Pre-split document.** This describes the monolith's worker; the queue design is unchanged and now lives in the submission service (`grader.py`). See [16-microservices](16-microservices.md) for the current system.
+
 How a submission gets from an HTTP request to a graded result, and every place
 that can go wrong.
 

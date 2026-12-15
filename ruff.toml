@@ -1,0 +1,19 @@
+# One lint/format policy for the shared library, every service and the scripts.
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "ASYNC", "S", "RUF"]
+ignore = ["S101", "B008"]
+
+[lint.isort]
+# Shared library first-party everywhere; each service's own package is
+# detected as first-party from its directory.
+known-first-party = ["codeassess_common"]
+
+[lint.per-file-ignores]
+"**/tests/*" = ["S", "N"]
+"**/alembic/*" = ["ALL"]
+# Seed content: the long lines are starter-code and reference-solution
+# strings. Wrapping them would change the code candidates actually see.
+"**/scripts/seed_data.py" = ["E501"]

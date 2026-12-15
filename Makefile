@@ -1,91 +1,94 @@
-# CodeAssess — common tasks.
+# CodeAssess microservices: common tasks.
 #   make help    lists everything
+#
+# The whole system runs in Docker Compose (8 services, their workers,
+# Postgres, RabbitMQ and the NGINX gateway). Python tooling for tests and lint
+# runs from one dev virtualenv at .venv with every package installed editable.
 
-COMPOSE := docker compose -f infra/docker-compose.yml
-PY      := .venv/bin/python
-VENV    := .venv/bin
+COMPOSE  := docker compose -f infra/docker-compose.yml
+VENV     := .venv/bin
+PY       := $(VENV)/python
+SERVICES := auth question submission execution assessment rating ai room
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs ps api worker migrate revision seed reseed \
-        test test-unit test-integration test-sandbox cov lint fmt check \
-        images reap doctor nuke clean
+.PHONY: help keys up down build restart ps logs log seed reseed smoke \
+        dev-install test test-unit test-sandbox lint fmt check \
+        images reap doctor clean nuke
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-# ------------------------------------------------------------ infrastructure --
+# ------------------------------------------------------------------- system --
 
-up:  ## Start Postgres
-	$(COMPOSE) up -d
-	@echo "waiting for healthy..."
-	@until [ "$$($(COMPOSE) ps --format '{{.Health}}' | grep -c healthy)" = "1" ]; do sleep 1; done
-	@$(COMPOSE) ps --format 'table {{.Name}}\t{{.Status}}'
+keys:  ## Generate the JWT key pair (once)
+	$(PY) scripts/generate_keys.py
 
-down:  ## Stop Postgres (data is kept)
+up: keys  ## Build and start everything
+	$(COMPOSE) up -d --build
+	@echo "gateway: http://localhost:8080   rabbitmq: http://localhost:15672"
+
+down:  ## Stop everything (data is kept)
 	$(COMPOSE) down
 
-restart: down up  ## Restart the datastores
+build:  ## Rebuild the service images
+	$(COMPOSE) build
+
+restart: down up  ## Restart everything
 
 ps:  ## What is running
 	@$(COMPOSE) ps --format 'table {{.Name}}\t{{.Status}}'
 	@echo "--- sandbox containers ---"
-	@docker ps --filter label=codeassess.sandbox=1 --format 'table {{.Names}}\t{{.Status}}' | tail -n +1
+	@docker ps --filter label=codeassess.sandbox=1 --format 'table {{.Names}}\t{{.Status}}'
 
-logs:  ## Tail datastore logs
-	$(COMPOSE) logs -f --tail=50
+logs:  ## Tail every container
+	$(COMPOSE) logs -f --tail=30
 
-# ------------------------------------------------------------------ services --
+log:  ## Tail one service: make log s=submission-grader
+	$(COMPOSE) logs -f --tail=100 $(s)
 
-api:  ## Run the API (reloads on change)
-	cd backend && PYTHONPATH=. ../$(VENV)/uvicorn codeassess.main:app --reload --port 8000
+# ------------------------------------------------------------------- data --
 
-worker:  ## Run a queue worker (run it more than once for more capacity)
-	cd backend && PYTHONPATH=. ../$(VENV)/python -m codeassess.workers.runner
+seed:  ## Demo accounts (auth) + question bank (question)
+	$(COMPOSE) exec auth python -m auth_service.scripts.seed
+	$(COMPOSE) exec question python -m question_service.scripts.seed
 
-# ------------------------------------------------------------------ database --
+reseed:  ## Wipe and reload the seeded data
+	$(COMPOSE) exec auth python -m auth_service.scripts.seed --reset
+	$(COMPOSE) exec question python -m question_service.scripts.seed --reset
 
-migrate:  ## Apply migrations
-	cd backend && PYTHONPATH=. ../$(VENV)/alembic upgrade head
+smoke:  ## End-to-end test through the gateway (stack must be up + seeded)
+	$(PY) scripts/smoke_test.py
 
-revision:  ## Generate a migration: make revision m="add x"
-	cd backend && PYTHONPATH=. ../$(VENV)/alembic revision --autogenerate -m "$(m)"
+# -------------------------------------------------------------- dev & test --
 
-seed:  ## Load demo users and the question bank
-	cd backend && PYTHONPATH=. ../$(PY) -m codeassess.scripts.seed
+dev-install:  ## Create .venv with every package installed editable
+	python3 -m venv .venv
+	$(VENV)/pip install -e libs/common $(foreach s,$(SERVICES),-e services/$(s)[dev]) ruff
 
-reseed:  ## Wipe and reload all data
-	cd backend && PYTHONPATH=. ../$(PY) -m codeassess.scripts.seed --reset
+test: test-unit  ## All tests that need no infrastructure
 
-# --------------------------------------------------------------------- tests --
-
-test: test-unit test-integration  ## Unit + integration
-
-test-unit:  ## Fast tests, no external dependencies
-	cd backend && PYTHONPATH=. ../$(VENV)/pytest tests/unit -q
-
-test-integration:  ## Needs Postgres
-	cd backend && PYTHONPATH=. ../$(VENV)/pytest -m integration -q
+test-unit:  ## Each service's unit tests, in its own process
+	@for s in common $(SERVICES); do \
+		dir=$$( [ $$s = common ] && echo libs/common || echo services/$$s ); \
+		[ -d $$dir/tests ] || continue; \
+		echo "--- $$s"; (cd $$dir && ../../$(VENV)/pytest -q -m "not sandbox") || exit 1; \
+	done
 
 test-sandbox:  ## Real attack cases against real containers (needs Docker)
-	cd backend && PYTHONPATH=. ../$(VENV)/pytest -m sandbox -q
-
-cov:  ## Coverage report
-	cd backend && PYTHONPATH=. ../$(VENV)/pytest tests/unit --cov=codeassess --cov-report=term-missing
-
-# ---------------------------------------------------------------- code style --
+	cd services/execution && ../../$(VENV)/pytest -m sandbox -q
 
 lint:  ## Check formatting and lint
-	cd backend && ../$(VENV)/ruff check codeassess tests
-	cd backend && ../$(VENV)/ruff format --check codeassess tests
+	$(VENV)/ruff check libs services scripts
+	$(VENV)/ruff format --check libs services scripts
 
 fmt:  ## Auto-fix formatting and lint
-	cd backend && ../$(VENV)/ruff check --fix codeassess tests
-	cd backend && ../$(VENV)/ruff format codeassess tests
+	$(VENV)/ruff check --fix libs services scripts
+	$(VENV)/ruff format libs services scripts
 
 check: lint test-unit  ## What CI runs
 
-# ------------------------------------------------------------------- sandbox --
+# ------------------------------------------------------------------ sandbox --
 
 images:  ## Pre-pull the language images (do this once)
 	docker pull python:3.12-alpine
@@ -93,25 +96,25 @@ images:  ## Pre-pull the language images (do this once)
 	docker pull gcc:13
 	@echo "pulled. gcc is ~2GB; skip it with SANDBOX_ENABLED_LANGUAGES=python,javascript"
 
-reap:  ## Destroy orphaned sandbox containers left by a crashed worker
+reap:  ## Destroy orphaned sandbox containers
 	@docker ps -aq --filter label=codeassess.sandbox=1 | xargs -r docker rm -f
 	@echo "orphaned sandbox containers removed"
 
 doctor:  ## Diagnose a broken local setup
-	@echo "docker group   : $$(id -nG | grep -qw docker && echo 'yes' || echo 'NO — log out and back in')"
 	@echo "docker daemon  : $$(docker info >/dev/null 2>&1 && echo reachable || echo UNREACHABLE)"
-	@echo "datastores     : $$($(COMPOSE) ps --format '{{.Name}}={{.Health}}' | tr '\n' ' ')"
-	@echo "api            : $$(curl -s --max-time 2 localhost:8000/health/live >/dev/null && echo up || echo down)"
-	@echo "queue depth    : $$(docker exec codeassess-postgres psql -U codeassess -d codeassess -tAc "select count(*) from submissions where status='queued'" 2>/dev/null || echo n/a)"
-	@echo "orphan sandbox : $$(docker ps -q --filter label=codeassess.sandbox=1 | wc -l)"
+	@echo "jwt keys       : $$([ -f infra/keys/jwt_public.pem ] && echo present || echo 'MISSING - run make keys')"
+	@echo "gateway        : $$(curl -s --max-time 2 localhost:8080/health/live >/dev/null && echo up || echo down)"
+	@for p in 8001 8002 8003 8004 8005 8006 8007 8008; do \
+		echo "service :$$p  : $$(curl -s --max-time 2 localhost:$$p/health/ready | head -c 120 || echo down)"; done
+	@echo "grading queue  : $$(docker exec codeassess-postgres psql -U codeassess -d codeassess_submission -tAc "select count(*) from submissions where status='queued'" 2>/dev/null || echo n/a)"
+	@echo "dead letters   : $$(docker exec codeassess-rabbitmq rabbitmqctl -q list_queues name messages 2>/dev/null | grep '\.dead' | tr '\n' ' ' || echo n/a)"
 
-# ------------------------------------------------------------------- cleanup --
+# ------------------------------------------------------------------ cleanup --
 
-clean:  ## Remove caches and build artefacts
-	find . -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
-	rm -rf backend/.pytest_cache backend/.ruff_cache backend/.mypy_cache backend/htmlcov
+clean:  ## Remove caches
+	find . -type d \( -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache \) -prune -exec rm -rf {} + 2>/dev/null || true
 
 nuke:  ## Delete containers AND data volumes. Destructive.
 	$(COMPOSE) down -v
 	@docker ps -aq --filter label=codeassess.sandbox=1 | xargs -r docker rm -f
-	@echo "all containers and volumes removed. Run: make up migrate seed"
+	@echo "all containers and volumes removed. Run: make up seed"

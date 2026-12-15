@@ -1,0 +1,26 @@
+[project]
+name = "codeassess-room-service"
+version = "0.2.0"
+description = "Live interview rooms over WebSocket"
+requires-python = ">=3.11"
+dependencies = [
+    "codeassess-common",
+    "websockets>=13.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["room_service*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Runnable without installing anything: the service and the shared library.
+pythonpath = [".", "../../libs/common"]
+addopts = "-q --strict-markers"
+python_classes = []

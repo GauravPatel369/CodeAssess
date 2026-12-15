@@ -1,5 +1,7 @@
 # Running CodeAssess
 
+> **Pre-split document.** This describes the monolith; to run the services use `make up seed`. See [16-microservices](16-microservices.md) for the current system.
+
 ## What you need
 
 | Requirement | Why |
